@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+*.pem
+*.key
+duckbay-report.*
+reports/
+dist/
+build/
+.DS_Store

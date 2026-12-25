@@ -1,0 +1,30 @@
+name: Verify DuckBay
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    # Standard GitHub-hosted runner in public repositories only.
+    if: ${{ github.event.repository.private == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Public repository checkout; no third-party action or write token.
+      - name: Checkout public commit
+        shell: bash
+        run: |
+          git init .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --depth=1 origin "${GITHUB_SHA}"
+          git checkout --detach FETCH_HEAD
+      - name: Test with system Python
+        run: |
+          python3 --version
+          python3 -m unittest discover -s tests -v
+          python3 scripts/smoke.py
+          python3 duckbay.py create-report EXAMPLE-INPUT.json > /tmp/duckbay-example.json
+          python3 duckbay.py verify-report /tmp/duckbay-example.json
+          python3 duckbay.py verify-report tests/legacy-v020-report.json
