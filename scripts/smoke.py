@@ -111,7 +111,34 @@ def main():
             assert subprocess.run(command+["verify-evidence",str(file),metadata["sha256"]],
                                   capture_output=True).returncode != 0
         print("PASS 7: evidence fingerprint checked across independent CLI processes; alteration rejected")
-        print("All 7 scenarios passed in %.2f seconds." % (time.monotonic()-start))
+        with post("edit", form) as response:
+            edited = response.read().decode()
+            assert 'value="Synthetic product — test only"' in edited
+            assert 'name="price"' in edited and 'value="20"' in edited
+        with post("analyze", {"csrf":csrf, "product":"Synthetic product — revised",
+                              "price":"30", "shipping":"5", "comparables":"20,30,40"}) as response:
+            revised_form = HiddenFields(response.read().decode()).fields
+        with post("export", {**revised_form, "format":"json"}) as response:
+            revised = json.load(response)
+        assert revised["prices"]["listing_total"] == "35.00"
+        print("PASS 8: report edit, revised observation and recalculated export")
+        with post("import", {"csrf":csrf, "payload":json.dumps(revised)}) as response:
+            restored = response.read().decode()
+            assert 'value="Synthetic product — revised"' in restored
+            assert "Report checksum matches" in restored
+        revised["product"] = "Changed since export"
+        try:
+            post("import", {"csrf":csrf, "payload":json.dumps(revised)})
+        except error.HTTPError as exc:
+            assert exc.code == 400
+        else:
+            raise AssertionError("Changed report must not be imported")
+        with opener.open(base+"demo", timeout=5) as response:
+            demo = response.read()
+            assert b"Fictional example only" in demo
+            assert len(demo) < 64*1024
+        print("PASS 9: saved report reopened, changed checksum rejected, fictional demo rendered")
+        print("All 9 scenarios passed in %.2f seconds." % (time.monotonic()-start))
     finally:
         process.terminate()
         try:

@@ -6,7 +6,7 @@ A local-first, independent, open-source marketplace research notebook. Research
 products, compare market observations and document evidence without scraping or
 profiling private individuals. Not affiliated with or endorsed by eBay.
 
-**v0.3.0 · Python 3.10+ standard library only · MIT**
+**v0.4.0 · Python 3.10+ standard library only · MIT**
 
 ## Start in under a minute
 
@@ -37,7 +37,10 @@ an internet-facing production server. Do not port-forward it.
 | Pricing | Calculates delivered listing total, sample min/max, mean, median, quartiles and difference from median using manually supplied data |
 | Evidence | Records observation date, notes, public sources, corroboration and investigator-assigned status |
 | Exports | JSON, spreadsheet-safe CSV and plain-text files; no automatic persistence |
-| Integrity | Verify current and v0.2.0 JSON checksums; not a signature, evidence certification or proof of authorship |
+| Edit and reopen | Edit a current report or paste a checksummed JSON export (v0.2.0 onward); manually review restored inputs and recalculate all statistics |
+| Demo | A clearly fictional example to explore the workflow, without making external requests |
+| Interface | Responsive, automatic light/dark appearance and collapsible research links; no JavaScript or external assets |
+| Integrity | Verify current, v0.3.0 and v0.2.0 JSON checksums; not a signature, evidence certification or proof of authorship |
 | Local evidence fingerprints | SHA-256 and byte count for authorised files up to 100 MB; no file path or contents in output |
 | Headless research | Create reports from a validated local input JSON; no browser or additional services required |
 | Print | Use the browser’s Print command to produce a locally printable report |
@@ -51,7 +54,7 @@ public government source rather than relying on a live listing.
 ## Local command-line utilities
 
 ```sh
-# Check an exported v0.2.0 or v0.3.0 JSON report for accidental changes:
+# Check an exported v0.2.0, v0.3.0 or v0.4.0 JSON report for accidental changes:
 python3 duckbay.py verify-report duckbay-report.json
 
 # Detect metadata container presence in a photo YOU own (max 20 MB):
@@ -60,12 +63,21 @@ python3 duckbay.py image-privacy my_photo.jpg
 # Generate a report from an explicit, local JSON input:
 python3 duckbay.py create-report EXAMPLE-INPUT.json > duckbay-report.json
 
+# Reopen a saved report as editable input JSON:
+python3 duckbay.py reopen-report duckbay-report.json > duckbay-input.json
+
 # Fingerprint an authorised local evidence file (max 100 MB):
 python3 duckbay.py fingerprint evidence-file.pdf
 
 # Verify an evidence file against a previously recorded SHA-256:
 python3 duckbay.py verify-evidence evidence-file.pdf EXPECTED_SHA256
 ```
+
+In the browser, select **Edit report** on the results page, or **Reopen saved report**
+on the home page. Paste the text from a previously exported DuckBay JSON file.
+The restored inputs remain editable and nothing is automatically saved or fetched.
+The checksum detects accidental changes only; it does not authenticate the original
+report or its source claims. The next report recalculates all statistics.
 
 The fingerprint output deliberately excludes names, paths and file contents.
 Keep the digest in an independently controlled evidence note and protect your
@@ -90,12 +102,14 @@ python3 scripts/smoke.py
 The unit and HTTP integration suite includes synthetic observations and documented public-safety fixtures; the smoke
 script starts a separate Python process and exercises actual loopback HTTP,
 form submission, all three exports, checksum checking, cross-origin
-rejection, a 2026 public safety notice and CLI fingerprint verification. The public OPSS fixture is derived from this official record:
+rejection, a 2026 public safety notice, CLI fingerprint verification, report editing and reopening. The page-size regression check enforces a 64 KiB budget for representative pages and verifies the absence of external assets or JavaScript. The public OPSS fixture is derived from this official record:
 https://www.gov.uk/product-safety-alerts-reports-recalls/product-recall-hai-bao-er-baby-rattle-sold-via-ebay-2204-0316
 
 A second fixture is based on the independently reviewed UK OPSS public record,
 "Product Recall: 4 Gang Extension Lead sold via eBay (2603-0174)":
 https://www.gov.uk/product-safety-alerts-reports-recalls/product-recall-4-gang-extension-lead-sold-via-ebay-2603-0174
+
+The v0.4.0 suite includes 55 automated tests and nine independent-process scenarios.
 
 No tests fetch eBay pages or collect marketplace account data. A public source
 can be independently consulted by a researcher before entering evidence.

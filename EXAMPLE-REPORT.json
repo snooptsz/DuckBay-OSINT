@@ -1,6 +1,6 @@
 {
-  "schema": "0.3.0",
-  "created_utc": "2026-12-25T12:51:44+00:00",
+  "schema": "0.4.0",
+  "created_utc": "2026-12-25T13:18:20+00:00",
   "scope": "Product research; user-entered observations, not verified automatically.",
   "product": "Synthetic cordless drill — demonstration only",
   "model": "TEST-02",
@@ -44,5 +44,5 @@
     "An unusual price, reused image or missing information is not proof of fraud.",
     "No source was fetched or verified by DuckBay."
   ],
-  "sha256": "34f1c473c437f95fef457f2614809b95ec88ddcf689422bbdc5ee0ec50ecb1c8"
+  "sha256": "f6ef997710ae0cf20bb81a99d9ec093214b2a51d77358890a027e2a7376ca90b"
 }

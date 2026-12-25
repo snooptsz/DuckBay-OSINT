@@ -1,6 +1,5 @@
-DuckBay OSINT v0.3.0
-Verification date: 2026-12-25 (Europe/London)
-Environment: Python standard library, local loopback only; no external package installation.
+DuckBay OSINT v0.4.0 — local pre-publication verification
+Client date: 2026-12-25
 Python 3.12.16
 test_canonical_url_tracking_removed (test_duckbay.CoreTests.test_canonical_url_tracking_removed) ... ok
 test_csv_formula_injection (test_duckbay.CoreTests.test_csv_formula_injection) ... ok
@@ -43,9 +42,23 @@ test_fingerprint_no_path_or_content_and_integrity (test_release_v030.LocalToolsT
 test_fingerprint_size_limit (test_release_v030.LocalToolsTests.test_fingerprint_size_limit) ... ok
 test_json_input_rejects_unknown_fields_and_nonstrings (test_release_v030.LocalToolsTests.test_json_input_rejects_unknown_fields_and_nonstrings) ... ok
 test_legacy_report_unchanged (test_release_v030.LocalToolsTests.test_legacy_report_unchanged) ... ok
+test_checksum_does_not_bypass_input_validation (test_release_v040.RoundTripTests.test_checksum_does_not_bypass_input_validation) ... ok
+test_checksum_is_required (test_release_v040.RoundTripTests.test_checksum_is_required) ... ok
+test_cli_reopen_current_and_legacy (test_release_v040.RoundTripTests.test_cli_reopen_current_and_legacy) ... ok
+test_derived_statistics_are_recalculated (test_release_v040.RoundTripTests.test_derived_statistics_are_recalculated) ... ok
+test_full_roundtrip_preserves_research_fields (test_release_v040.RoundTripTests.test_full_roundtrip_preserves_research_fields) ... ok
+test_legacy_v020_and_v030_reopen (test_release_v040.RoundTripTests.test_legacy_v020_and_v030_reopen) ... ok
+test_demo_is_fictional_and_import_page_available (test_release_v040.WorkspaceTests.test_demo_is_fictional_and_import_page_available) ... ok
+test_edit_preserves_fields_without_storage (test_release_v040.WorkspaceTests.test_edit_preserves_fields_without_storage) ... ok
+test_edit_rejects_recomputed_digest_without_server_signature (test_release_v040.WorkspaceTests.test_edit_rejects_recomputed_digest_without_server_signature) ... ok
+test_import_and_edit_require_origin_and_csrf (test_release_v040.WorkspaceTests.test_import_and_edit_require_origin_and_csrf) ... ok
+test_import_current_report_and_escaped_fields (test_release_v040.WorkspaceTests.test_import_current_report_and_escaped_fields) ... ok
+test_import_legacy_report (test_release_v040.WorkspaceTests.test_import_legacy_report) ... ok
+test_import_rejects_malformed_or_changed_report (test_release_v040.WorkspaceTests.test_import_rejects_malformed_or_changed_report) ... ok
+test_lightweight_pages_no_external_assets (test_release_v040.WorkspaceTests.test_lightweight_pages_no_external_assets) ... ok
 
 ----------------------------------------------------------------------
-Ran 41 tests in 1.784s
+Ran 55 tests in 2.484s
 
 OK
 PASS 1: independent process listens on loopback; readiness and form respond
@@ -55,12 +68,24 @@ PASS 4: official public product recall recorded with source; no claim of live li
 PASS 5: cross-origin POST blocked
 PASS 6: independently reviewed 2026 public safety record submitted and exported
 PASS 7: evidence fingerprint checked across independent CLI processes; alteration rejected
-All 7 scenarios passed in 0.74 seconds.
+PASS 8: report edit, revised observation and recalculated export
+PASS 9: saved report reopened, changed checksum rejected, fictional demo rendered
+All 9 scenarios passed in 0.70 seconds.
+Checksum matches; this does not verify evidence or authorship.
+Checksum matches; this does not verify evidence or authorship.
 Checksum matches; this does not verify evidence or authorship.
 Checksum matches; this does not verify evidence or authorship.
 
-Remote marketplace listing retrieval: NOT_RUN (not a DuckBay capability).
-External API integration: NOT_RUN (not implemented).
-GitHub-hosted workflow: NOT_RUN (publication pending).
-User-supplied records remain unverified by DuckBay; public safety fixtures were manually corroborated.
-No new paid services, dependencies or cloud resources were used.
+Local footprint sample (single Linux environment; not a production SLA):
+- Application source: 44,764 bytes
+- Homepage: 9,923 bytes; example report: 15,605 bytes
+- 30 sequential loopback homepage requests: median 0.81 ms
+- Startup through first health check: 147.5 ms
+- Process RSS after requests: 20,680 kB
+- No third-party Python dependencies, JavaScript, remote page assets or new paid services
+
+GitHub Actions for this revision: pending at time of local evidence capture.
+External marketplace retrieval: NOT_RUN (intentionally not implemented).
+User browser visual/print testing: NOT_RUN; HTML and loopback HTTP exercised.
+Public safety records used as existing checked fixtures, not fresh external lookups.
+No claim of forensic certification or product authenticity.

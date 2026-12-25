@@ -28,3 +28,7 @@ jobs:
           python3 duckbay.py create-report EXAMPLE-INPUT.json > /tmp/duckbay-example.json
           python3 duckbay.py verify-report /tmp/duckbay-example.json
           python3 duckbay.py verify-report tests/legacy-v020-report.json
+          python3 duckbay.py verify-report tests/legacy-v030-report.json
+          python3 duckbay.py reopen-report /tmp/duckbay-example.json > /tmp/duckbay-input.json
+          python3 duckbay.py create-report /tmp/duckbay-input.json > /tmp/duckbay-reopened.json
+          python3 duckbay.py verify-report /tmp/duckbay-reopened.json

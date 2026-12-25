@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0
+- Edit report fields in the browser and recalculate a new report.
+- Reopen previously exported v0.2.0, v0.3.0 and current JSON reports with checksum
+  and input validation; restore editable inputs via the CLI.
+- Clearly fictional onboarding example, collapsible research links and
+  comparison sample, automatic light/dark appearance and responsive controls.
+- No new dependencies, remote requests, database, JavaScript or telemetry.
+- 55 automated tests and nine separate-process smoke scenarios.
+
 ## 0.3.0
 - Headless JSON report generation using bounded, validated local input.
 - Backward-compatible verification of v0.2.0 report checksums.

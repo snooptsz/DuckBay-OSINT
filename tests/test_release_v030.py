@@ -43,7 +43,7 @@ class LocalToolsTests(unittest.TestCase):
                                      check=True, capture_output=True)
             p.write_bytes(result.stdout)
             self.assertTrue(d.verify_report(d.load_json_file(p)))
-            self.assertEqual(d.load_json_file(p)["schema"], "0.3.0")
+            self.assertEqual(d.load_json_file(p)["schema"], d.VERSION)
             result = subprocess.run([sys.executable, str(ROOT/"duckbay.py"),
                                      "verify-report", str(p)], capture_output=True)
             self.assertEqual(result.returncode, 0)

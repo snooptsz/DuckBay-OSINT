@@ -21,8 +21,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote_plus, urlsplit
 
-VERSION = "0.3.0"
-REPORT_SCHEMAS = frozenset(("0.2.0", VERSION))
+VERSION = "0.4.0"
+REPORT_SCHEMAS = frozenset(("0.2.0", "0.3.0", VERSION))
 MAX_EVIDENCE_BYTES = 100_000_000
 MAX_BODY = 128_000
 CURRENCIES = ("GBP", "EUR", "USD", "CAD", "AUD", "JPY")
@@ -279,6 +279,52 @@ def report_from_input(data: dict) -> dict:
     return make_report(data)
 
 
+def report_to_input(report: dict) -> dict:
+    """Reopen a checksummed report as editable, validated user-entered fields.
+
+    Derived statistics, timestamps and integrity digests are never restored as
+    authoritative results; the next submission recalculates them.
+    """
+    if not verify_report(report):
+        raise ValueError("Report checksum does not match or schema is unsupported.")
+    try:
+        prices = report["prices"]
+        if not isinstance(prices, dict) or not isinstance(report["gtin"], dict):
+            raise TypeError
+        samples = prices["comparables"]
+        sources = report["sources_user_supplied"]
+        if not isinstance(samples, list) or not isinstance(sources, list):
+            raise TypeError
+        if not all(isinstance(v, str) for v in samples + sources):
+            raise TypeError
+        values = {
+            "product": report["product"], "model": report["model"],
+            "url": report["listing_url"], "marketplace": report["marketplace"],
+            "observed_date": "" if report["observed_date"] is None else report["observed_date"],
+            "gtin": report["gtin"]["value"], "currency": report["currency"],
+            "condition": report["condition"],
+            "price": "" if prices["listing_price"] is None else prices["listing_price"],
+            "shipping": "" if prices["listing_shipping"] is None else prices["listing_shipping"],
+            "comparables": ", ".join(samples), "observations": report["observations"],
+            "corroboration": report["corroboration"], "source_urls": "\n".join(sources),
+            "status": report["status_user_assigned"],
+        }
+        # Validate through the same bounded form-processing path.
+        report_from_input(values)
+        return values
+    except (KeyError, TypeError, ValueError, RecursionError) as exc:
+        raise ValueError("Report contains invalid or missing research fields.") from exc
+
+
+DEMO_INPUT = {
+    "product": "Example desk lamp (fictional)", "model": "DEMO-01",
+    "currency": "GBP", "condition": "Used", "marketplace": "ebay.co.uk",
+    "price": "22.50", "shipping": "4.00", "comparables": "20, 25, 30, 35",
+    "observations": "Synthetic demonstration only; no actual listing or source reviewed.",
+    "status": "Not assessed",
+}
+
+
 def evidence_fingerprint(path: Path) -> dict:
     """Fingerprint a local file without returning its name, path or contents."""
     if not path.is_file():
@@ -381,10 +427,11 @@ h1{font-size:clamp(28px,4.5vw,45px);letter-spacing:-1.5px;line-height:1.1;margin
 p{margin:0 0 12px}a{color:#e8dd79;overflow-wrap:anywhere}a:hover{text-decoration:none}section{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:20px;margin:16px 0}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.three{grid-template-columns:repeat(3,minmax(0,1fr))}.wide{grid-column:1/-1}
 label{display:block;color:var(--muted);font-size:12px;font-weight:650;margin-bottom:5px}input,textarea,select{font:inherit;border:1px solid #425047;border-radius:7px;background:#101611;color:var(--ink);padding:10px;width:100%;min-height:41px}textarea{min-height:88px;resize:vertical}input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-offset:2px}
-button,.primary{border:0;border-radius:8px;padding:11px 17px;font-weight:750;background:var(--accent);color:#171a11;cursor:pointer;font:inherit;font-weight:750;text-decoration:none;display:inline-block}button.secondary{background:#252e25;color:var(--ink);border:1px solid #455044}button:hover,.primary:hover{filter:brightness(1.1)}.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:17px}
+button,.primary{border:0;border-radius:8px;padding:11px 17px;font-weight:750;background:var(--accent);color:#171a11;cursor:pointer;font:inherit;font-weight:750;text-decoration:none;display:inline-block}button.secondary{background:#252e25;color:var(--ink);border:1px solid #455044}button:hover,.primary:hover{filter:brightness(1.1)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:17px}.actions form{display:flex;gap:8px;flex-wrap:wrap}.tools{display:flex;flex-wrap:wrap;gap:16px;margin:12px 0}.tools a{font-weight:600}.resource summary,details summary{cursor:pointer;font-weight:700;line-height:1.5}.resource summary:focus-visible{outline-offset:3px}
 .note{border-left:3px solid var(--accent);padding:11px 14px;background:#262a1c;border-radius:3px 8px 8px 3px;color:#dddfb7;margin:15px 0}.error{background:#452623;border:1px solid #9f6259;padding:14px;border-radius:8px}
 .metric{padding:13px;background:#131a14;border:1px solid var(--line);border-radius:8px;min-width:0;overflow-wrap:anywhere}.metric b{font-size:22px;display:block;letter-spacing:-.6px}.resource{padding:13px 0;border-top:1px solid var(--line)}.resource:first-child{border:0}.resource p{margin:3px 0}.text{white-space:pre-wrap;overflow-wrap:anywhere}
 footer{margin-top:24px;border-top:1px solid var(--line);padding-top:20px;color:var(--muted);font-size:12px}.badge{color:var(--green);text-transform:uppercase;letter-spacing:1px;font-size:11px;font-weight:700}.tag{display:inline-block;background:#273327;padding:4px 8px;border-radius:6px;color:var(--green);font-size:12px}
+@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#f7f8f4;--panel:#ffffff;--line:#d6ded6;--ink:#202820;--muted:#4d5d51;--accent:#b08400;--green:#37683c}.duck{background:#edf1e5;border-color:#c5d2bf}a{color:#6d5100}input,textarea,select,.metric{background:#fff;color:var(--ink);border-color:#b7c5b7}button,.primary{background:#e5d95f;color:#171a11}button.secondary{background:#f1f4ec;border-color:#b7c5b7;color:var(--ink)}.note{background:#f8f3d8;color:#4c421d}.tag{background:#e4efe0;color:#28562c}.error{background:#fff0ed;border-color:#b85e50;color:#722d25}}
 @media print{body{background:white;color:black;font:11pt/1.45 system-ui,sans-serif}main{max-width:none;padding:0}.actions,.topright{display:none}section,.metric,.note{background:white;color:black;border-color:#ccc;break-inside:avoid}a,.caption,.muted,label,footer,.badge,.tag{color:#333}.duck{background:white}.resource{break-inside:avoid}}
 @media(max-width:680px){main{padding:18px 13px 40px}.grid,.three{grid-template-columns:1fr}.topright{display:none}section{padding:15px}.wide{grid-column:auto}}
 """
@@ -403,13 +450,15 @@ def field(key: str, label: str, values: dict, wide=False, area=False) -> str:
     control = f'<textarea id="{key}" name="{key}" maxlength="{FIELDS[key]}" placeholder="{placeholder}">{value}</textarea>' if area else f'<input{kind} id="{key}" name="{key}" maxlength="{FIELDS[key]}" value="{value}" placeholder="{placeholder}">'
     return f'<div class="{"wide" if wide else ""}"><label for="{key}">{label}</label>{control}</div>'
 
-def form_page(token: str, values=None, error="") -> bytes:
+def form_page(token: str, values=None, error="", notice="") -> bytes:
     v = values or {}
     e = f'<p role="alert" class="error">{esc(error)}</p>' if error else ""
+    n = f'<p role="status" class="note">{esc(notice)}</p>' if notice else ""
     return page(f"""
         <div class="badge">Research notebook</div><h1>Investigate the product.<br>Not the person.</h1>
         <p class="muted">A compact workstation for marketplace verification, consumer safety, provenance and evidence notes.</p>
-        {e}<form method="post" action="/analyze"><input type="hidden" name="csrf" value="{token}">
+        <nav class="tools" aria-label="Report tools"><a href="/import">Reopen saved report</a><a href="/demo">Try fictional example</a></nav>
+        {e}{n}<form method="post" action="/analyze"><input type="hidden" name="csrf" value="{token}">
         <section><h2>Product details</h2><div class="grid">
         {field("product","Product name",v)}{field("model","Model / MPN",v)}
         {field("url","Public eBay item URL",v,True)}
@@ -432,6 +481,22 @@ def form_page(token: str, values=None, error="") -> bytes:
         <section><h2>Photo privacy checklist</h2><p>For photos you own, check visible labels, background details and metadata before uploading. A local JPEG/PNG container audit is available via <code>python duckbay.py image-privacy YOUR_PHOTO</code>. It does not extract metadata values.</p></section>
     """)
 
+def import_page(token: str, error="") -> bytes:
+    message = f'<p role="alert" class="error">{esc(error)}</p>' if error else ""
+    return page(f"""
+        <h1>Reopen a saved report</h1>
+        <p class="muted">Open a DuckBay JSON export locally, copy its text, and paste it below.
+        DuckBay checks the checksum and restores editable fields. It does not verify the source claims.</p>
+        {message}
+        <form method="post" action="/import">
+        <input type="hidden" name="csrf" value="{token}">
+        <section><label for="payload">Exported DuckBay report (JSON)</label>
+        <textarea id="payload" name="payload" maxlength="{MAX_BODY}" required rows="12" spellcheck="false" autocomplete="off"></textarea></section>
+        <div class="actions"><button type="submit">Review report fields</button><a href="/">Back to new report</a></div>
+        </form>
+    """)
+
+
 def report_page(token: str, r: dict, signing_key: bytes = b"") -> bytes:
     stats = r["prices"]
     def metric(label, value):
@@ -441,6 +506,7 @@ def report_page(token: str, r: dict, signing_key: bytes = b"") -> bytes:
     diff = f'<p>Difference from sample median: <b>{esc(stats["difference_from_median_percent"])}%</b>. Not a fraud score.</p>' if "difference_from_median_percent" in stats else ""
     range_html = f'<p>Sample range: {esc(r["currency"])} {esc(stats["min"])} – {esc(stats["max"])} · mean {esc(stats["mean"])}</p>' if "min" in stats else ""
     spread_html = f'<p>Middle 50%: {esc(stats["q1"])} – {esc(stats["q3"])} · IQR {esc(stats["iqr"])}</p>' if "iqr" in stats else ""
+    sample = (f'<details><summary>View {stats["sample_count"]} supplied comparison prices</summary><p class="text">{esc(r["currency"])}: {esc(", ".join(stats["comparables"]))}</p></details>' if stats["sample_count"] else "")
     resources = "".join(f'<div class="resource"><h3><a href="{esc(url)}" target="_blank" rel="noopener noreferrer">{esc(name)}</a></h3><p class="muted">{esc(note)}</p></div>' for name,url,note in lookup_links(r))
     evidence = "".join(f'<p class="text">{esc(u)}</p>' for u in r["sources_user_supplied"]) or '<p class="muted">No independent sources entered.</p>'
     notes = esc(r["observations"] or "Not entered")
@@ -450,10 +516,10 @@ def report_page(token: str, r: dict, signing_key: bytes = b"") -> bytes:
     return page(f"""
     <div class="badge">Research report · user-entered evidence</div><h1>{esc(r["product"] or "Marketplace product")}</h1>
     <p class="muted">Prepared {esc(r["created_utc"])} · Observed {esc(r["observed_date"] or "date not entered")} · {esc(r["marketplace"])} · {esc(r["condition"])} · {esc(r["model"] or "No model entered")}</p>
-    <div class="actions"><a href="/" class="primary">New report</a><form method="post" action="/export"><input type="hidden" name="csrf" value="{token}"><input type="hidden" name="payload" value="{payload}"><input type="hidden" name="signature" value="{signature}"><button name="format" value="json" class="secondary">Export JSON</button> <button name="format" value="csv" class="secondary">Export CSV</button> <button name="format" value="txt" class="secondary">Export text</button></form></div>
-    <section><h2>Comparison snapshot</h2><div class="grid three">{metrics}</div>{diff}{range_html}{spread_html}<p class="muted">{esc(stats["comparison_basis"])} Manually supplied comparables, not independently collected market data.</p></section>
+    <div class="actions"><a href="/" class="primary">New report</a><form method="post" action="/export"><input type="hidden" name="csrf" value="{token}"><input type="hidden" name="payload" value="{payload}"><input type="hidden" name="signature" value="{signature}"><button type="submit" formaction="/edit" class="secondary">Edit report</button><button name="format" value="json" class="secondary">Export JSON</button> <button name="format" value="csv" class="secondary">Export CSV</button> <button name="format" value="txt" class="secondary">Export text</button></form></div>
+    <section><h2>Comparison snapshot</h2><div class="grid three">{metrics}</div>{diff}{range_html}{spread_html}{sample}<p class="muted">{esc(stats["comparison_basis"])} Manually supplied comparables, not independently collected market data.</p></section>
     <section><h2>Verification notebook</h2><p class="tag">{esc(r["status_user_assigned"])}</p><div class="grid"><div class="metric"><label>Barcode check</label>{esc(r["gtin"]["state"])} · {esc(r["gtin"]["value"] or "—")}<p class="muted">Check digit only, not authenticity.</p></div><div class="metric"><label>Observed product information</label><div class="text">{notes}</div></div><div class="wide"><label>Corroboration</label><p class="text">{corroboration}</p><label>Recorded public sources (not fetched)</label>{evidence}</div></div></section>
-    <section><h2>Research links</h2><p class="muted">Open only the sources you need. Third-party sites have their own privacy and access terms. DuckBay makes no remote requests.</p>{resources}</section>
+    <section><details><summary>Research links</summary><p class="muted">Open only the sources you need. Third-party sites have their own privacy and access terms. DuckBay makes no remote requests.</p>{resources}</details></section>
     <section><h2>Report integrity</h2><p class="muted">SHA-256 checksum for detecting accidental changes; not a signature or proof of truth.</p><p class="text">{esc(r["sha256"])}</p><p class="muted">Verify an exported JSON file using <code>python duckbay.py verify-report duckbay-report.json</code>. Use your browser’s Print command to save a printable copy.</p></section>
     <div class="note">A listing, a barcode check or a price comparison is a lead, never proof of wrongdoing. Independently corroborate and report through appropriate channels.</div>
     """)
@@ -497,6 +563,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(403, b"Forbidden host", "text/plain")
         if self.path == "/health":
             return self.send(200, json.dumps({"status": "ok", "version": VERSION, "mode": "local-only"}).encode(), "application/json; charset=utf-8")
+        if self.path == "/import":
+            return self.send(200, import_page(self.server.csrf))
+        if self.path == "/demo":
+            return self.send(200, form_page(self.server.csrf, DEMO_INPUT,
+                notice="Fictional example only. Edit the fields or prepare a sample report."))
         if self.path != "/":
             return self.send(404, b"Not found", "text/plain")
         self.send(200, form_page(self.server.csrf))
@@ -508,7 +579,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(403, b"Forbidden origin", "text/plain")
         if self.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site"):
             return self.send(403, b"Cross-site form rejected", "text/plain")
-        if self.path not in ("/analyze", "/export"):
+        if self.path not in ("/analyze", "/export", "/edit", "/import"):
             return self.send(404, b"Not found", "text/plain")
         if self.headers.get("Content-Type", "").split(";")[0] != "application/x-www-form-urlencoded":
             return self.send(415, b"Unsupported form type", "text/plain")
@@ -528,7 +599,12 @@ class Handler(BaseHTTPRequestHandler):
             if any(len(v) != 1 for v in fields.values()):
                 raise ValueError
             data = {k:v[0] for k,v in fields.items()}
-            allowed = (set(FIELDS) | {"csrf"}) if self.path == "/analyze" else {"csrf", "payload", "signature", "format"}
+            allowed = {
+                "/analyze": set(FIELDS) | {"csrf"},
+                "/export": {"csrf", "payload", "signature", "format"},
+                "/edit": {"csrf", "payload", "signature"},
+                "/import": {"csrf", "payload"},
+            }[self.path]
             if not data.keys() <= allowed:
                 raise ValueError
         except (ValueError, UnicodeError, TimeoutError):
@@ -541,6 +617,15 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, report_page(self.server.csrf, make_report(data), self.server.export_key))
             except ValueError as e:
                 return self.send(400, form_page(self.server.csrf, data, str(e)))
+        if self.path == "/import":
+            try:
+                report = strict_json(data.get("payload", ""))
+                values = report_to_input(report)
+                return self.send(200, form_page(self.server.csrf, values,
+                    notice="Report checksum matches. Review the restored fields and assessment before preparing a new report."))
+            except (ValueError, TypeError, RecursionError):
+                return self.send(400, import_page(self.server.csrf,
+                    "Could not reopen this report. Check the JSON, checksum and supported version."))
         try:
             report = strict_json(data.get("payload", ""))
             signature = data.get("signature", "")
@@ -548,6 +633,9 @@ class Handler(BaseHTTPRequestHandler):
                 not re.fullmatch(r"[a-f0-9]{64}", signature) or
                 not secrets.compare_digest(signature, export_token(self.server.export_key, report))):
                 raise ValueError
+            if self.path == "/edit":
+                return self.send(200, form_page(self.server.csrf, report_to_input(report),
+                    notice="Review or refine the fields, then prepare a new report."))
             fmt = data.get("format")
             if fmt == "json":
                 return self.send(200, report_json(report).encode(), "application/json; charset=utf-8", "duckbay-report.json")
@@ -557,10 +645,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, report_text(report).encode(), "text/plain; charset=utf-8", "duckbay-report.txt")
         except (ValueError, TypeError, RecursionError):
             pass
-        return self.send(400, b"Invalid export", "text/plain")
+        return self.send(400, b"Invalid report action", "text/plain")
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--version", action="version", version=f"DuckBay {VERSION}")
     sub = parser.add_subparsers(dest="command")
     serve = sub.add_parser("serve", help="run local browser app")
     serve.add_argument("--port", type=int, default=8765)
@@ -570,6 +659,8 @@ def main():
     verify.add_argument("path", type=Path)
     create = sub.add_parser("create-report", help="generate a report from a local JSON input file")
     create.add_argument("path", type=Path)
+    reopen = sub.add_parser("reopen-report", help="restore editable input JSON from a checksummed report")
+    reopen.add_argument("path", type=Path)
     fingerprint = sub.add_parser("fingerprint", help="hash an authorised local evidence file; no contents or path displayed")
     fingerprint.add_argument("path", type=Path)
     check = sub.add_parser("verify-evidence", help="compare a local file with an expected SHA-256")
@@ -588,6 +679,9 @@ def main():
             return
         if args.command == "create-report":
             print(report_json(report_from_input(load_json_file(args.path))))
+            return
+        if args.command == "reopen-report":
+            print(report_json(report_to_input(load_json_file(args.path))))
             return
         if args.command == "fingerprint":
             print(report_json(evidence_fingerprint(args.path)))

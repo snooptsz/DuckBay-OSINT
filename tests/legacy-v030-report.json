@@ -1,0 +1,48 @@
+{
+  "schema": "0.3.0",
+  "created_utc": "2026-12-25T12:51:44+00:00",
+  "scope": "Product research; user-entered observations, not verified automatically.",
+  "product": "Synthetic cordless drill — demonstration only",
+  "model": "TEST-02",
+  "listing_url": "",
+  "marketplace": "ebay.co.uk",
+  "observed_date": null,
+  "gtin": {
+    "state": "not provided",
+    "value": ""
+  },
+  "currency": "GBP",
+  "condition": "Used",
+  "prices": {
+    "listing_price": "27.99",
+    "listing_shipping": "2",
+    "listing_total": "29.99",
+    "comparison_basis": "Use same-currency, comparable delivered prices. Unspecified shipping is not included.",
+    "sample_count": 4,
+    "comparables": [
+      "25",
+      "30",
+      "35",
+      "40"
+    ],
+    "min": "25",
+    "max": "40",
+    "median": "32.50",
+    "mean": "32.50",
+    "q1": "28.75",
+    "q3": "36.25",
+    "iqr": "7.50",
+    "difference_from_median_percent": "-7.7"
+  },
+  "status_user_assigned": "Inconclusive",
+  "observations": "Fictional product example. Prices are not actual marketplace data.",
+  "corroboration": "No external records checked.",
+  "sources_user_supplied": [],
+  "limitations": [
+    "Check digit validity does not establish genuine provenance.",
+    "Comparison prices are a manual sample, not representative market data.",
+    "An unusual price, reused image or missing information is not proof of fraud.",
+    "No source was fetched or verified by DuckBay."
+  ],
+  "sha256": "34f1c473c437f95fef457f2614809b95ec88ddcf689422bbdc5ee0ec50ecb1c8"
+}
